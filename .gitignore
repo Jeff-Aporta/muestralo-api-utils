@@ -1,0 +1,16 @@
+# Bases SQLite (vivas o de copia): nunca se versionan.
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+
+# Secretos (este repo es público: aquí no puede haber ninguno).
+secrets.json
+.env
+.env.*
+
+# Temporales y herramientas.
+.tmp/
+.tmp-probe/
+coverage/
+*.log

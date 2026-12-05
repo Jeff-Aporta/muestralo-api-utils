@@ -1,0 +1,62 @@
+---
+title: AGENTS.md — cerebro de agentes para muestralo-api-utils
+tags: [muestralo-api-utils, agents]
+aliases: [AGENTS, agents]
+---
+
+# AGENTS.md — cerebro de agentes para `muestralo-api-utils`
+
+> **Lee este archivo ANTES de tocar nada.** Es la casa de los **plugins DER transversales** de Muéstralo: los que
+> usan **más de una** app y son **igual en todas**.
+>
+> El plan que manda: `muestralo-full/agents/specs/PLAN-REORGANIZACION.md` (si algo de aquí choca con él, gana él).
+
+## 1. Qué es este repo
+
+| | |
+|---|---|
+| **Qué** | Los plugins DER transversales: el canal de WhatsApp y lo que venga. Cada plugin declara su definición y expone sus controllers. |
+| **Para quién** | Las APIs de cada app (`muestralo-<prefijo>-api`), públicas y privadas, y el meta repo `muestralo-full` (como submódulo `base/muestralo-api-utils`). |
+| **Dónde** | `D:/VPS/transversales/muestralo-api-utils` (PC) · `/root/work/transversales/muestralo-api-utils` (VPS). |
+| **Visibilidad** | **Público** (se consume por CDN). Por eso: **sin secretos y sin datos de clientes**. |
+
+## 2. Las reglas que no se rompen
+
+1. **Transversal o nada**: entra aquí lo que usan **más de una** app y es **igual en todas**. Lo que usa una sola app
+   vive en esa app (`muestralo-<prefijo>-api/root/`).
+2. **Nada de negocio de una app concreta**: ni nombres de apps, ni precios, ni catálogos, ni contratos. Ni siquiera
+   como «ejemplo» sin marcar.
+3. **Cero secretos**: esto es público. Ni tokens, ni llaves, ni números de teléfono reales, ni `.env` con secretos.
+4. **El pin va quemado**: lo que se consume es un **SHA de 40 hexadecimales** publicado, nunca una rama ni un SHA
+   corto. El consumidor sube su pin en el mismo commit en que sube el suyo.
+5. **El plugin no toca la base por su cuenta**: todo pasa por los **controllers de DER**.
+6. **El gate en verde**: `deno task check`, `deno lint` y `deno task test` antes de commitear. Si una prueba se rompe
+   por un refactor, se **borra** la obsoleta y se siembran las pruebas mínimas del encargo; si el fallo es real, se
+   arregla el **código**, no la prueba. Nunca se desactiva ni se salta una prueba.
+7. **Nada de commit con co-autores** (ni `Co-Authored-By:`). Y nada de `gh repo delete`: un repo que caduca se
+   **aparta** (`zz-vacio-*`, privado).
+8. **No se borra trabajo**: lo que se descarta, se archiva y se anota.
+
+## 3. Cómo se trabaja aquí
+
+```bash
+deno task check     # tipos
+deno task lint      # estilo
+deno task test      # pruebas
+deno task test:all  # el gate completo
+```
+
+Un plugin nuevo se añade en `plugins/<nombre>/` con sus cuatro ficheros (`index.ts`, `schemas.ts`, `server.ts`,
+`README.md`) y su entrada en `plugins/README.md` y en este índice.
+
+## 4. El índice (todos los `.md` de este repo)
+
+- [README](README.md) — Qué es este repo, cómo se consume por CDN con el pin quemado y qué reglas tiene.
+- [plugins](plugins/README.md) — El contrato de un plugin DER transversal: qué es, cómo se declara y qué no puede traer.
+- [whatsapp](plugins/whatsapp/README.md) — El plugin del canal de WhatsApp: qué guarda, qué garantiza y cómo se monta.
+
+## 5. La filosofía del repo (qué es y qué no)
+
+- **Es**: una librería de plugins, pública, con pin fijo y gate en verde.
+- **No es**: la base del backend (eso es `Jeff-Aporta/muestralo-api`) ni las utilidades de envío de WhatsApp (eso es
+  `Jeff-Aporta/whatsapp-bot`).
