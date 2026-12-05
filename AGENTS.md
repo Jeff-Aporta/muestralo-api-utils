@@ -49,11 +49,19 @@ deno task test:all  # el gate completo
 Un plugin nuevo se añade en `plugins/<nombre>/` con sus cuatro ficheros (`index.ts`, `schemas.ts`, `server.ts`,
 `README.md`) y su entrada en `plugins/README.md` y en este índice.
 
-## 4. El índice (todos los `.md` de este repo)
+## 4. El índice maestro (todos los `.md` de este repo)
 
-- [README](README.md) — Qué es este repo, cómo se consume por CDN con el pin quemado y qué reglas tiene.
-- [plugins](plugins/README.md) — El contrato de un plugin DER transversal: qué es, cómo se declara y qué no puede traer.
-- [whatsapp](plugins/whatsapp/README.md) — El plugin del canal de WhatsApp: qué guarda, qué garantiza y cómo se monta.
+<!-- INICIO ÍNDICE GENERADO POR migrar-agents.mjs -->
+## Subproyectos
+
+- [README](plugins/README.md) — El contrato de un plugin DER transversal: qué es, cómo se declara, cómo se monta y qué no puede traer.
+- [README](plugins/whatsapp/README.md) — El plugin DER que guarda lo que pasa por la Cloud API de Meta: apps, números, contactos, conversaciones, mensajes y eventos. Es transversal: lo monta cualquier API que hable con WhatsApp.
+
+## Documentación
+
+- [README](README.md) — La casa de los plugins DER que usa más de una app y es igual en todas: el canal de WhatsApp y lo que venga. Repo público, consumible por CDN en Deno.
+
+<!-- FIN ÍNDICE GENERADO POR migrar-agents.mjs -->
 
 ## 5. La filosofía del repo (qué es y qué no)
 
