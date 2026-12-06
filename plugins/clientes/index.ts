@@ -41,7 +41,7 @@ export const clientesPlugin: PluginDef = {
     clientes: {
       name: "clientes.cliente",
       singular: "cliente",
-      plural: "clientes",
+      plural: "clientes_clientes",
       table: "clientes_clientes",
       ...base,
       schema: {
@@ -61,8 +61,8 @@ export const clientesPlugin: PluginDef = {
     },
     contactos: {
       name: "clientes.contacto",
-      singular: "contacto",
-      plural: "contactos",
+      singular: "cliente_contacto",
+      plural: "clientes_contactos",
       table: "clientes_contactos",
       ...base,
       schema: {
@@ -79,8 +79,8 @@ export const clientesPlugin: PluginDef = {
     },
     contextos: {
       name: "clientes.contexto",
-      singular: "contexto",
-      plural: "contextos",
+      singular: "cliente_contexto",
+      plural: "clientes_contextos",
       table: "clientes_contextos",
       ...base,
       schema: {
