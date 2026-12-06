@@ -17,7 +17,7 @@ aliases: [AGENTS, agents]
 |---|---|
 | **Qué** | Los plugins DER transversales: el canal de WhatsApp y lo que venga. Cada plugin declara su definición y expone sus controllers. |
 | **Para quién** | Las APIs de cada app (`muestralo-<prefijo>-api`), públicas y privadas, y el meta repo `muestralo-full` (como submódulo `base/muestralo-api-utils`). |
-| **Dónde** | `D:/VPS/transversales/muestralo-api-utils` (PC) · `/root/work/transversales/muestralo-api-utils` (VPS). |
+| **Dónde** | `D:/VPS/transversales/muestralo-full/base/muestralo-api-utils` (PC) · `/root/work/transversales/muestralo-api-utils` (VPS). |
 | **Visibilidad** | **Público** (se consume por CDN). Por eso: **sin secretos y sin datos de clientes**. |
 
 ## 2. Las reglas que no se rompen

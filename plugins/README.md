@@ -35,6 +35,7 @@ aliases: [README, readme]
 | Plugin | Qué es | Su README |
 |---|---|---|
 | `whatsapp` | El canal de WhatsApp (Cloud API de Meta): apps, números, contactos, conversaciones, mensajes y eventos. | [`whatsapp/README.md`](whatsapp/README.md) |
+| `clientes` | El DER de los clientes de una app: clientes, contactos (cómo se les reconoce) y contextos por cliente (resúmenes, mapas, embeddings). | [`clientes/README.md`](clientes/README.md) |
 
 ## Lo que entra y lo que no
 
