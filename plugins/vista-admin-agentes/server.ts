@@ -51,8 +51,8 @@ export * from "./schemas.ts";
 /** La plantilla de iswc-views fijada por SHA (la vista admin-agentes). */
 export const PLANTILLA_ADMIN_AGENTES: TemplateAdminAgentes = {
   url:
-    "https://cdn.jsdelivr.net/gh/Jeff-Aporta/iswc-views@a3d444bebc5333247191dacbff603db021b2c03e/views/admin-agentes.template.html",
-  sha: "a3d444bebc5333247191dacbff603db021b2c03e",
+    "https://cdn.jsdelivr.net/gh/Jeff-Aporta/iswc-views@11582b89cd0e72a2559f03dadc015fe1fd5cb419/views/admin-agentes.template.html",
+  sha: "11582b89cd0e72a2559f03dadc015fe1fd5cb419",
 };
 
 /** Nombre por defecto de la vista. */

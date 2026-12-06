@@ -25,7 +25,14 @@
  */
 import { listar, pk, security, unique } from "@Jeff-Aporta/DER/src/00-common/banderas.ts";
 import type { ClientPlugin, PluginDef } from "@Jeff-Aporta/DER/src/00-common/schemas.ts";
-import { ESTADOS_WA, type WaConversacion, type WaNumero, type WaNumeroInput, type WaTurno, ZWaNumero } from "./schemas.ts";
+import {
+  ESTADOS_WA,
+  type WaConversacion,
+  type WaNumero,
+  type WaNumeroInput,
+  type WaTurno,
+  ZWaNumero,
+} from "./schemas.ts";
 
 export * from "./schemas.ts";
 
@@ -161,7 +168,10 @@ export const whatsappPlugin: PluginDef = {
       returns: "json",
       ops: {
         /** `GET whatsapp/conversaciones?iphone=&limite=`: las últimas conversaciones (de un número o de todos). */
-        conversaciones(this: ClientPlugin, query: { iphone?: string; limite?: number } = {}): Promise<WaConversacion[]> {
+        conversaciones(
+          this: ClientPlugin,
+          query: { iphone?: string; limite?: number } = {},
+        ): Promise<WaConversacion[]> {
           return this.call<WaConversacion[]>("conversaciones", query);
         },
       },

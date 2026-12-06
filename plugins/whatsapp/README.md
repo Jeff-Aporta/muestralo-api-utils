@@ -7,8 +7,8 @@ aliases: [README, readme]
 
 # El plugin `whatsapp`
 
-El plugin que guarda lo que pasa por la **Cloud API de Meta**: las apps, los números, los contactos, las
-conversaciones, los mensajes y los eventos (todo lo que llega, en crudo).
+El plugin que guarda lo que pasa por la **Cloud API de Meta**: las apps, los números, los contactos, las conversaciones,
+los mensajes y los eventos (todo lo que llega, en crudo).
 
 Es **transversal**: lo monta **cualquier** API que hable con WhatsApp (la base `muestralo-api` y las APIs privadas de
 cada app). El bot es su primer consumidor, pero el plugin **no depende** del bot: el que **manda** los mensajes (el
@@ -30,25 +30,25 @@ const db = sqliteDatabase("datos/whatsapp.sqlite");
 const wa = crearWhatsapp({
   db,
   cfg: {
-    apps: [{ slug: "miapp", nombre: "Mi app", perfil: "dsh-chat-assistant", contrato: "# Contrato" }],   // EJEMPLO
-    numeros: [{ iphone: "1522115044307992", app: "miapp" }],                                            // EJEMPLO
+    apps: [{ slug: "miapp", nombre: "Mi app", perfil: "dsh-chat-assistant", contrato: "# Contrato" }], // EJEMPLO
+    numeros: [{ iphone: "1522115044307992", app: "miapp" }], // EJEMPLO
   },
 });
-await wa.seed();   // crea las tablas y deja creadas las apps y los números de `cfg`
+await wa.seed(); // crea las tablas y deja creadas las apps y los números de `cfg`
 ```
 
 El `seed` es idempotente: se puede volver a correr (sirve para cambiar de motor o para sumar columnas).
 
 ## Las entidades
 
-| Entidad | Tabla | Columnas |
-|---|---|---|
-| `apps` | `whatsapp_apps` | `slug` (pk), `nombre`, `perfil`, `contrato`, `jconfig`, `bautorespuesta`, `bactivo`, `fhcre` |
-| `numeros` | `whatsapp_numeros` | `iphone` (pk), `app`, `display`, `nombre`, `tipo` (`prueba`/`produccion`), `bactivo`, `fhcre` |
-| `contactos` | `whatsapp_contactos` | `id` (pk), `waid` (único), `nombre`, `fhcre`, `fhult` |
-| `conversaciones` | `whatsapp_conversaciones` | `id` (pk), `icontacto`, `iphone`, `app`, `estado` (`abierta`/`cerrada`), `fhventana`, `fhabierta`, `fhult` |
-| `mensajes` | `whatsapp_mensajes` | `id` (pk), `wamid` (único), `iconversacion`, `direccion` (`entrante`/`saliente`), `tipo`, `texto`, `estado`, `error`, `jpayload`, `fhcre`, `fhestado` |
-| `eventos` | `whatsapp_eventos` | `id` (pk), `iphone`, `campo`, `jpayload`, `fhcre` |
+| Entidad          | Tabla                     | Columnas                                                                                                                                              |
+| ---------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps`           | `whatsapp_apps`           | `slug` (pk), `nombre`, `perfil`, `contrato`, `jconfig`, `bautorespuesta`, `bactivo`, `fhcre`                                                          |
+| `numeros`        | `whatsapp_numeros`        | `iphone` (pk), `app`, `display`, `nombre`, `tipo` (`prueba`/`produccion`), `bactivo`, `fhcre`                                                         |
+| `contactos`      | `whatsapp_contactos`      | `id` (pk), `waid` (único), `nombre`, `fhcre`, `fhult`                                                                                                 |
+| `conversaciones` | `whatsapp_conversaciones` | `id` (pk), `icontacto`, `iphone`, `app`, `estado` (`abierta`/`cerrada`), `fhventana`, `fhabierta`, `fhult`                                            |
+| `mensajes`       | `whatsapp_mensajes`       | `id` (pk), `wamid` (único), `iconversacion`, `direccion` (`entrante`/`saliente`), `tipo`, `texto`, `estado`, `error`, `jpayload`, `fhcre`, `fhestado` |
+| `eventos`        | `whatsapp_eventos`        | `id` (pk), `iphone`, `campo`, `jpayload`, `fhcre`                                                                                                     |
 
 Los estados de un mensaje: `recibido`, `pendiente`, `enviado`, `entregado`, `leido`, `fallido`.
 
@@ -65,20 +65,20 @@ Lo que se le puede pedir (los verbos de servidor; en el cliente son las rutas de
 
 ## Las rutas
 
-| Ruta | Qué hace |
-|---|---|
-| `GET whatsapp/conversaciones` | las últimas conversaciones (`?iphone=`, `?limite=`) |
-| `GET whatsapp/historial` | los turnos de una conversación (`?iconversacion=`, `?max=`) |
-| `POST whatsapp/vincular` | vincula (o mueve) un número a una app |
+| Ruta                          | Qué hace                                                    |
+| ----------------------------- | ----------------------------------------------------------- |
+| `GET whatsapp/conversaciones` | las últimas conversaciones (`?iphone=`, `?limite=`)         |
+| `GET whatsapp/historial`      | los turnos de una conversación (`?iconversacion=`, `?max=`) |
+| `POST whatsapp/vincular`      | vincula (o mueve) un número a una app                       |
 
 ## La configuración
 
-| Campo | Qué es |
-|---|---|
+| Campo          | Qué es                                               |
+| -------------- | ---------------------------------------------------- |
 | `ventanaHoras` | las horas de la ventana de servicio (24 por defecto) |
-| `historial` | cuántos turnos guarda el historial (20 por defecto) |
-| `apps[]` | las apps que deja creadas el seed |
-| `numeros[]` | los números que deja creados el seed |
+| `historial`    | cuántos turnos guarda el historial (20 por defecto)  |
+| `apps[]`       | las apps que deja creadas el seed                    |
+| `numeros[]`    | los números que deja creados el seed                 |
 
 ## La frontera
 

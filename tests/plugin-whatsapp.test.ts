@@ -33,14 +33,21 @@ async function montar() {
 }
 
 /** Las filas de una entidad, como objetos planos. */
-async function filas(wa: Awaited<ReturnType<typeof montar>>["wa"], entidad: string): Promise<Record<string, unknown>[]> {
+async function filas(
+  wa: Awaited<ReturnType<typeof montar>>["wa"],
+  entidad: string,
+): Promise<Record<string, unknown>[]> {
   return (await wa.controllers[entidad]!.query({} as never)).map((p: any) => p.toJSON());
 }
 
 Deno.test("plugin whatsapp: al sembrar quedan creadas las apps y los números que se le piden", async () => {
   const { db, wa } = await montar();
   const numeros = await wa.numeros();
-  assertEquals(numeros.map((n) => [n.iphone, n.app, n.tipo]), [[PH, "miapp", "prueba"]], "el número queda vinculado a su app");
+  assertEquals(
+    numeros.map((n) => [n.iphone, n.app, n.tipo]),
+    [[PH, "miapp", "prueba"]],
+    "el número queda vinculado a su app",
+  );
   const app = await wa.appDeNumero(PH);
   assertEquals(app?.nombre, "Mi app", "la app que atiende el número");
   assertEquals(app?.perfil, "dsh-chat-assistant", "con su perfil de bot");
@@ -89,7 +96,13 @@ Deno.test("plugin whatsapp: vencida la ventana, el siguiente entrante abre otra 
   const { db, wa } = await montar();
   const primero = await wa.registrarEntrante({ iphone: PH, waid: WAID, wamid: "wamid.3", texto: "hola" });
   const despues = new Date(Date.now() + 25 * 3600_000).toISOString();
-  const segundo = await wa.registrarEntrante({ iphone: PH, waid: WAID, wamid: "wamid.4", texto: "sigo aquí", fh: despues });
+  const segundo = await wa.registrarEntrante({
+    iphone: PH,
+    waid: WAID,
+    wamid: "wamid.4",
+    texto: "sigo aquí",
+    fh: despues,
+  });
   assert(primero.conversacion.id !== segundo.conversacion.id, "es otra conversación");
   const cerradas = await filas(wa, "conversaciones");
   assertEquals(cerradas.map((c) => c["estado"]).sort(), ["abierta", "cerrada"], "la vieja queda cerrada");
@@ -106,7 +119,11 @@ Deno.test("plugin whatsapp: el estado de Meta se guarda en español y no retroce
   assertEquals(leido?.estado, "leido", "«read» es «leido»");
   const tarde = await wa.actualizarEstado({ wamid: "wamid.SALIDA", status: "delivered" });
   assertEquals(tarde?.estado, "leido", "un «delivered» tardío no pisa el «leido»");
-  assertEquals(await wa.actualizarEstado({ wamid: "wamid.NO-NUESTRO", status: "sent" }), null, "un id que no es nuestro no se toca");
+  assertEquals(
+    await wa.actualizarEstado({ wamid: "wamid.NO-NUESTRO", status: "sent" }),
+    null,
+    "un id que no es nuestro no se toca",
+  );
   await db.destroy();
 });
 
