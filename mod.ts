@@ -16,3 +16,15 @@ export * from "./plugins/whatsapp/index.ts";
 export { crearWhatsapp } from "./plugins/whatsapp/server.ts";
 export * from "./plugins/clientes/index.ts";
 export { clientesServer, crearClientes } from "./plugins/clientes/server.ts";
+export * from "./plugins/vista-admin-agentes/schemas.ts";
+export {
+  fuenteHttp,
+  leerAdmin,
+  montarAdminAgentes,
+  PLANTILLA_ADMIN_AGENTES,
+  politicaAdminAgentes,
+  rutaAdminJson,
+  varsAdminAgentes,
+  VISTA_ADMIN_AGENTES,
+  vistaAdminAgentes,
+} from "./plugins/vista-admin-agentes/server.ts";
