@@ -14,5 +14,5 @@ const admin = montarAdminAgentes({ db, enriquecer: (s) => roles["conRoles"](s), 
 createRouter(ctrls, { basePath: "/api", plugins: [auth, roles, admin.vistas], routes: [admin.ruta] });
 ```
 
-Requiere identidad con sesión (Bearer o cookie `cfg.cookie`) y `id-roles` montados en el mismo router. El root inicial
-y el catálogo de roles van en la config de la app que lo monta, nunca aquí.
+Requiere identidad con sesión (Bearer o cookie `cfg.cookie`) y `id-roles` montados en el mismo router. El root inicial y
+el catálogo de roles van en la config de la app que lo monta, nunca aquí.

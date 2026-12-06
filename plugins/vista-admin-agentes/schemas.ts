@@ -128,7 +128,8 @@ export type AdminAgentesConfig = z.infer<typeof ZAdminAgentesConfig>;
 
 /** Las opciones completas: la config JSON + lo que no es JSON (fuente, enriquecedor, nombres). */
 export type AdminAgentesOpciones = AdminAgentesConfig & {
-  fuente: FuenteAdminAgentes;
+  /** La fuente de datos; `null` = no configurada (el EP responde 503). */
+  fuente: FuenteAdminAgentes | null;
   enriquecer: EnriquecerSesionAdmin;
   nombreDeApp?: NombreDeApp | undefined;
   fetchTemplate?: ((url: string) => Promise<Response>) | undefined;

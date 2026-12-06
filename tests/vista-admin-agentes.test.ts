@@ -184,3 +184,40 @@ Deno.test("la plantilla está fijada por SHA de 40 hex", () => {
   assert(/^[0-9a-f]{40}$/.test(PLANTILLA_ADMIN_AGENTES.sha ?? ""));
   assertStringIncludes(PLANTILLA_ADMIN_AGENTES.url, PLANTILLA_ADMIN_AGENTES.sha ?? "-");
 });
+
+Deno.test("sin fuente configurada: el EP responde 503 (con rol) y no inventa datos", async () => {
+  registry.secure(null);
+  const db = sqliteDatabase();
+  const auth = createServer(identityServer, {
+    db,
+    cfg: { secret: SECRETO, admin: { usuario: "root-prueba", password: CLAVE } },
+  });
+  const roles = createServer(rolesServer, {
+    db,
+    cfg: { semilla: { globales: [{ iusuario: "root-prueba", rol: "root" }] } },
+  });
+  const admin = montarAdminAgentes({ db, enriquecer: (s: SessionInfo) => roles["conRoles"](s), fuente: null });
+  const router = createRouter([], { basePath: "/api", plugins: [auth, roles, admin.vistas], routes: [admin.ruta] });
+  try {
+    await router.seed();
+    const l = await router.fetch(
+      new Request("http://x/api/usuarios/login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ usuario: "root-prueba", password: CLAVE }),
+      }),
+    );
+    const cuerpo: unknown = await l.json();
+    const token = typeof cuerpo === "object" && cuerpo !== null && "token" in cuerpo && typeof cuerpo.token === "string"
+      ? cuerpo.token
+      : "";
+    const r = await router.fetch(
+      new Request("http://x/api/admin.json?app=crm", { headers: { authorization: `Bearer ${token}` } }),
+    );
+    assertEquals(r.status, 503);
+    await r.body?.cancel();
+  } finally {
+    registry.secure(null);
+    await db.destroy();
+  }
+});
