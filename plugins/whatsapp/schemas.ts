@@ -15,22 +15,10 @@ import { z } from "zod";
 export const ESTADOS_WA = ["recibido", "pendiente", "enviado", "entregado", "leido", "fallido"] as const;
 
 /** Traducción de los estados de Meta (inglés) a los de la tabla (español). Lo desconocido es `fallido`. */
-export const ESTADOS_META: Record<string, WaEstado> = {
-  sent: "enviado",
-  delivered: "entregado",
-  read: "leido",
-  failed: "fallido",
-};
+export const ESTADOS_META: Record<string, WaEstado> = { sent: "enviado", delivered: "entregado", read: "leido", failed: "fallido" };
 
 /** Orden de avance de un estado: uno menor nunca pisa a uno mayor (los webhooks llegan desordenados). */
-export const ORDEN_ESTADOS: Record<WaEstado, number> = {
-  recibido: 0,
-  pendiente: 1,
-  enviado: 2,
-  entregado: 3,
-  leido: 4,
-  fallido: 3,
-};
+export const ORDEN_ESTADOS: Record<WaEstado, number> = { recibido: 0, pendiente: 1, enviado: 2, entregado: 3, leido: 4, fallido: 3 };
 
 /** Horas de la ventana de servicio de Meta (texto libre solo dentro de ella; fuera, plantillas). */
 export const VENTANA_HORAS = 24;
@@ -42,16 +30,7 @@ export type WaEstado = typeof ESTADOS_WA[number];
 export type WaDireccion = "entrante" | "saliente";
 
 /** Una app que atiende números: contrato (system prompt), perfil del bot y si contesta sola. */
-export type WaApp = {
-  slug: string;
-  nombre: string;
-  perfil: string | null;
-  contrato: string | null;
-  jconfig: Record<string, unknown> | null;
-  bautorespuesta: boolean;
-  bactivo: boolean;
-  fhcre: string;
-};
+export type WaApp = { slug: string; nombre: string; perfil: string | null; contrato: string | null; jconfig: Record<string, unknown> | null; bautorespuesta: boolean; bactivo: boolean; fhcre: string };
 
 /**
  * Un número de WhatsApp (Phone Number ID de Meta) vinculado a una app.
@@ -59,69 +38,25 @@ export type WaApp = {
  * `app` es LA ASIGNACIÓN: la app (el «appid») que atiende ese número. Si es `""` (o null) el número **no tiene
  * app asignada** y lo atiende el asistente genérico. Es un dato CALIENTE: se cambia sin reiniciar nada.
  */
-export type WaNumero = {
-  iphone: string;
-  app: string;
-  display: string | null;
-  nombre: string | null;
-  tipo: "prueba" | "produccion";
-  bactivo: boolean;
-  fhcre: string;
-};
+export type WaNumero = { iphone: string; app: string; display: string | null; nombre: string | null; tipo: "prueba" | "produccion"; bactivo: boolean; fhcre: string };
 
 /** Un contacto (el `wa_id` del usuario de WhatsApp, E.164 sin `+`). */
 export type WaContacto = { id: string; waid: string; nombre: string | null; fhcre: string; fhult: string | null };
 
 /** Una conversación de un contacto con UN número; `fhventana` = fin de la ventana de servicio de 24 h. */
-export type WaConversacion = {
-  id: string;
-  icontacto: string;
-  iphone: string;
-  app: string | null;
-  estado: "abierta" | "cerrada";
-  fhventana: string | null;
-  fhabierta: string;
-  fhult: string | null;
-};
+export type WaConversacion = { id: string; icontacto: string; iphone: string; app: string | null; estado: "abierta" | "cerrada"; fhventana: string | null; fhabierta: string; fhult: string | null };
 
 /** Un mensaje entrante o saliente; `wamid` es el id de Meta (único: base de la idempotencia). */
-export type WaMensaje = {
-  id: string;
-  wamid: string | null;
-  iconversacion: string;
-  direccion: WaDireccion;
-  tipo: string;
-  texto: string | null;
-  estado: WaEstado;
-  error: string | null;
-  jpayload: unknown;
-  fhcre: string;
-  fhestado: string | null;
-};
+export type WaMensaje = { id: string; wamid: string | null; iconversacion: string; direccion: WaDireccion; tipo: string; texto: string | null; estado: WaEstado; error: string | null; jpayload: unknown; fhcre: string; fhestado: string | null };
 
 /** Un evento crudo del webhook (auditoría: se guarda todo lo que llega). */
 export type WaEvento = { id: string; iphone: string | null; campo: string; jpayload: unknown; fhcre: string };
 
 /** Alta o cambio de una app. */
-export type WaAppInput = {
-  slug: string;
-  nombre?: string | undefined;
-  perfil?: string | null | undefined;
-  contrato?: string | null | undefined;
-  jconfig?: Record<string, unknown> | null | undefined;
-  bautorespuesta?: boolean | undefined;
-  bactivo?: boolean | undefined;
-};
+export type WaAppInput = { slug: string; nombre?: string | undefined; perfil?: string | null | undefined; contrato?: string | null | undefined; jconfig?: Record<string, unknown> | null | undefined; bautorespuesta?: boolean | undefined; bactivo?: boolean | undefined };
 
 /** Alta o cambio de un número (vincularlo a una app). */
-export type WaNumeroInput = {
-  iphone: string;
-  app: string;
-  display?: string | null | undefined;
-  nombre?: string | null | undefined;
-  tipo?: "prueba" | "produccion" | undefined;
-  bactivo?: boolean | undefined;
-};
+export type WaNumeroInput = { iphone: string; app: string; display?: string | null | undefined; nombre?: string | null | undefined; tipo?: "prueba" | "produccion" | undefined; bactivo?: boolean | undefined };
 
 /**
  * EL CAMBIO DE ASIGNACIÓN (en caliente): qué app atiende un número.
@@ -129,57 +64,20 @@ export type WaNumeroInput = {
  * La app es siempre una app de verdad (el bot pone la genérica cuando el número se deja sin app asignada): lo
  * demás (el teléfono visible, el nombre, el tipo) solo se toca si viene en el cambio.
  */
-export type WaAsignacionInput = {
-  iphone: string;
-  app: string;
-  display?: string | null | undefined;
-  nombre?: string | null | undefined;
-  tipo?: "prueba" | "produccion" | undefined;
-  activa?: boolean | undefined;
-};
+export type WaAsignacionInput = { iphone: string; app: string; display?: string | null | undefined; nombre?: string | null | undefined; tipo?: "prueba" | "produccion" | undefined; activa?: boolean | undefined };
 
 /** Un mensaje entrante ya extraído del webhook. `fh` = cuándo (ISO; por defecto ahora). */
-export type WaEntranteInput = {
-  iphone: string;
-  waid: string;
-  wamid: string;
-  nombre?: string | null | undefined;
-  tipo?: string | undefined;
-  texto?: string | null | undefined;
-  payload?: unknown;
-  fh?:
-    | string
-    | undefined; /** El teléfono VISIBLE del número (lo dice el webhook): se guarda si el número no lo tenía. */
-  display?: string | null | undefined;
-};
+export type WaEntranteInput = { iphone: string; waid: string; wamid: string; nombre?: string | null | undefined; tipo?: string | undefined; texto?: string | null | undefined; payload?: unknown; fh?: string | undefined; /** El teléfono VISIBLE del número (lo dice el webhook): se guarda si el número no lo tenía. */
+  display?: string | null | undefined };
 
 /** Resultado de registrar un entrante: `nuevo` false = repetido por un reintento de Meta (no se responde otra vez). */
-export type WaEntrante = {
-  nuevo: boolean;
-  mensaje: WaMensaje;
-  conversacion: WaConversacion;
-  contacto: WaContacto;
-  app: WaApp | null;
-};
+export type WaEntrante = { nuevo: boolean; mensaje: WaMensaje; conversacion: WaConversacion; contacto: WaContacto; app: WaApp | null };
 
 /** Un saliente: en cola (`pendiente`), aceptado por Meta (`enviado` + `wamid`) o `fallido` con su `error`. */
-export type WaSalienteInput = {
-  iconversacion: string;
-  texto?: string | null | undefined;
-  tipo?: string | undefined;
-  wamid?: string | null | undefined;
-  estado?: WaEstado | undefined;
-  error?: string | null | undefined;
-  payload?: unknown;
-};
+export type WaSalienteInput = { iconversacion: string; texto?: string | null | undefined; tipo?: string | undefined; wamid?: string | null | undefined; estado?: WaEstado | undefined; error?: string | null | undefined; payload?: unknown };
 
 /** Un estado de Meta para un `wamid` (en inglés, como llega). */
-export type WaEstadoInput = {
-  wamid: string;
-  status: string;
-  error?: string | null | undefined;
-  fh?: string | undefined;
-};
+export type WaEstadoInput = { wamid: string; status: string; error?: string | null | undefined; fh?: string | undefined };
 
 /** Un turno para el modelo (historial en orden cronológico). */
 export type WaTurno = { role: "user" | "assistant"; content: string; fh?: string };
@@ -193,13 +91,7 @@ export type WaWebhook = { nuevos: WaEntrante[]; entrantes: number; estados: numb
  * `appGenerica` es la app que atiende a un número SIN app asignada (la del asistente genérico). La necesita el
  * plugin para poder registrar un número nuevo (que nace sin app: lo que lo atiende es el genérico).
  */
-export type WhatsappConfig = {
-  ventanaHoras?: number | undefined;
-  historial?: number | undefined;
-  appGenerica?: string | undefined;
-  apps?: WaAppInput[] | undefined;
-  numeros?: WaNumeroInput[] | undefined;
-};
+export type WhatsappConfig = { ventanaHoras?: number | undefined; historial?: number | undefined; appGenerica?: string | undefined; apps?: WaAppInput[] | undefined; numeros?: WaNumeroInput[] | undefined };
 
 /**
  * Verbos de servidor del plugin armado (sin HTTP).
@@ -298,12 +190,7 @@ export const ZWaSaliente = z.strictObject({
 });
 
 /** Zod de un estado de Meta. */
-export const ZWaEstado = z.strictObject({
-  wamid: z.string().min(1).max(160),
-  status: z.string().min(1).max(40),
-  error: z.string().max(4000).nullish(),
-  fh: z.string().optional(),
-});
+export const ZWaEstado = z.strictObject({ wamid: z.string().min(1).max(160), status: z.string().min(1).max(40), error: z.string().max(4000).nullish(), fh: z.string().optional() });
 
 /** Zod de la configuración. */
 export const ZWhatsappConfig = z.strictObject({
