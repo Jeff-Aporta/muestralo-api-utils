@@ -19,11 +19,15 @@ export { clientesServer, crearClientes } from "./plugins/clientes/server.ts";
 export type { EntidadJson, PluginJson } from "./plugins/schemas.ts";
 export * from "./plugins/vista-admin-agentes/schemas.ts";
 export {
+  ACCION_ADMIN_AGENTES,
+  contextoAdminAgentes,
   fuenteHttp,
   leerAdmin,
   montarAdminAgentes,
   PLANTILLA_ADMIN_AGENTES,
   politicaAdminAgentes,
+  politicasAdminAgentes,
+  requisitoAdminAgentes,
   rutaAdminJson,
   varsAdminAgentes,
   VISTA_ADMIN_AGENTES,

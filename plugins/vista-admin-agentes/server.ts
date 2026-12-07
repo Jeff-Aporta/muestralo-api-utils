@@ -11,15 +11,18 @@
  *   Si la fuente no responde o devuelve otra forma: 502/503 con el motivo, nunca datos a medias ni de otra app.
  *
  * ```ts
+ * const roles = createServer(rolesServer, { db, cfg: { politicas: politicasAdminAgentes() } });
  * const admin = montarAdminAgentes({ db, enriquecer: (s) => roles["conRoles"](s), fuente: fuenteHttp("http://127.0.0.1:4399") });
- * createRouter(ctrls, { basePath: "/api", plugins: [auth, roles, admin.vistas], routes: [admin.ruta] });
+ * createRouter(ctrls, { basePath: "/api", plugins: [auth, roles, admin.vistas], routes: [admin.ruta], capacidades: { contexto: admin.contexto } });
  * ```
  */
-import type { SessionInfo } from "@Jeff-Aporta/DER/src/00-common/schemas.ts";
+import type { ProveedorContexto } from "@Jeff-Aporta/DER/src/00-common/schemas.ts";
+import { contextoDesdePeticion } from "@Jeff-Aporta/DER/src/02-controllers/server/capacidades.ts";
 import { createServer } from "@Jeff-Aporta/DER/src/02-controllers/server/plugin.ts";
 import type { ExtraRoute, ExtraRouteInput, ServerCtx } from "@Jeff-Aporta/DER/src/02-controllers/server/schemas.ts";
 import { politicaPorRoles } from "@Jeff-Aporta/DER/src/03-plugins/02-identidad/id-roles/roles.ts";
-import type { PoliticaRoles } from "@Jeff-Aporta/DER/src/03-plugins/02-identidad/id-roles/schemas.ts";
+import type { PoliticaRoles, RequisitoRoles } from "@Jeff-Aporta/DER/src/03-plugins/02-identidad/id-roles/schemas.ts";
+import { ZRolesUsuario } from "@Jeff-Aporta/DER/src/03-plugins/02-identidad/id-roles/schemas.ts";
 import { vistasServer } from "@Jeff-Aporta/DER/src/03-plugins/01-sistema/sis-vistas/server.ts";
 import type {
   VarsTemplate,
@@ -55,9 +58,27 @@ export const PLANTILLA_ADMIN_AGENTES: TemplateAdminAgentes = {
 /** Nombre por defecto de la vista. */
 export const VISTA_ADMIN_AGENTES = "admin-agentes";
 
+/** La acción declarativa del EP de datos (la decide id-roles con `politicasAdminAgentes` en su `cfg.politicas`). */
+export const ACCION_ADMIN_AGENTES = "admin-agentes.ver";
+
+/** El requisito de roles: rol global (por defecto `root`) O rol en la app pedida (por defecto `admn_main`). */
+export function requisitoAdminAgentes(cfg: AdminAgentesConfig = {}): RequisitoRoles {
+  return { globales: cfg.rolesGlobales ?? ["root"], app: cfg.rolesApp ?? ["admn_main"] };
+}
+
+/** Las políticas para `cfg.politicas` de id-roles: la acción del EP → su requisito de roles (seguridad declarativa). */
+export function politicasAdminAgentes(cfg: AdminAgentesConfig = {}): Record<string, RequisitoRoles> {
+  return { [ACCION_ADMIN_AGENTES]: requisitoAdminAgentes(cfg) };
+}
+
+/** La capacidad `contexto` del router: la app del ámbito sale de `?app=`. */
+export function contextoAdminAgentes(): ProveedorContexto {
+  return contextoDesdePeticion({ app: { query: "app" } });
+}
+
 /** La política: rol global (por defecto `root`) O rol en la app pedida (por defecto `admn_main`). */
 export function politicaAdminAgentes(cfg: AdminAgentesConfig = {}): PoliticaRoles {
-  return politicaPorRoles({ globales: cfg.rolesGlobales ?? ["root"], app: cfg.rolesApp ?? ["admn_main"] });
+  return politicaPorRoles(requisitoAdminAgentes(cfg));
 }
 
 /**
@@ -112,22 +133,28 @@ function json(status: number, cuerpo: unknown): Response {
   });
 }
 
-/** La ruta `GET admin.json?app=<app>` con la misma política que la vista. */
+/** ¿La decisión de permisos la tomó id-roles? (su valor trae los roles; la puerta por defecto no trae nada). */
+function decidioIdRoles(permiso: unknown): boolean {
+  if (typeof permiso !== "object" || permiso === null || !("roles" in permiso)) return false;
+  return ZRolesUsuario.safeParse(permiso.roles).success;
+}
+
+/**
+ * La ruta `GET admin.json?app=<app>`: seguridad DECLARATIVA (`security: { action: ACCION_ADMIN_AGENTES }`). Decide
+ * id-roles con `politicasAdminAgentes` en su `cfg.politicas` y la app del ámbito de `contextoAdminAgentes()`. Si la
+ * decisión no la tomó id-roles (falta la política), responde 500: cerrado por defecto, nunca abierto.
+ */
 export function rutaAdminJson(o: AdminAgentesOpciones): ExtraRoute {
-  const cfg = ZAdminAgentesConfig.parse(pick(o));
-  const politica = politicaAdminAgentes(cfg);
   return {
     method: "GET",
     path: "admin.json",
+    security: { action: ACCION_ADMIN_AGENTES },
     async handler(input: ExtraRouteInput, ctx: ServerCtx): Promise<Response> {
-      const base: SessionInfo | null = ctx.session ?? null;
-      if (!base) return json(401, { error: "Requiere autenticación" });
+      if (!decidioIdRoles(ctx.state?.["permiso"])) {
+        return json(500, { error: `Falta la política ${ACCION_ADMIN_AGENTES} en cfg.politicas de id-roles` });
+      }
       const app = input.query.get("app") ?? "";
       if (!app) return json(400, { error: "Falta ?app=" });
-      const sesion = await o.enriquecer(base);
-      if (!politica(sesion, app)) {
-        return json(403, { error: "No tienes permiso para ver el administrador de esta app" });
-      }
       const r = await leerAdmin(o.fuente, app);
       if (!r.ok) return json(r.status, { error: r.error });
       return json(200, r.datos);
@@ -178,7 +205,7 @@ export function montarAdminAgentes(
       ...(o.fetchTemplate ? { fetch: o.fetchTemplate } : {}),
     },
   });
-  return { vistas, ruta: rutaAdminJson(o) };
+  return { vistas, ruta: rutaAdminJson(o), politicas: politicasAdminAgentes(cfg), contexto: contextoAdminAgentes() };
 }
 
 /** Lo JSON de las opciones (sin las funciones), para validarlo con Zod. */

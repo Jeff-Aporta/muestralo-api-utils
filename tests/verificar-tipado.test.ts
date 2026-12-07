@@ -10,7 +10,8 @@
 import { assertEquals } from "@std/assert";
 import { verificarTipado } from "../scripts/verificar-tipado.ts";
 
-const RAIZ = new URL("../", import.meta.url).pathname;
+/** La raíz del repo como ruta del sistema (en Windows sin la barra delante de la unidad: `/D:/…` → `D:/…`). */
+const RAIZ = decodeURIComponent(new URL("../", import.meta.url).pathname).replace(/^\/([A-Za-z]:)/, "$1");
 
 const ANY = "an" + "y";
 const UNKNOWN = "un" + "known";

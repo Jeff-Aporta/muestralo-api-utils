@@ -13,7 +13,7 @@ import { sqliteDatabase } from "@Jeff-Aporta/DER/src/02-controllers/server/sqlit
 import { identityServer } from "@Jeff-Aporta/DER/src/03-plugins/02-identidad/id-identity/server.ts";
 import { rolesServer } from "@Jeff-Aporta/DER/src/03-plugins/02-identidad/id-roles/server.ts";
 import type { SessionInfo } from "@Jeff-Aporta/DER/src/00-common/schemas.ts";
-import { leerAdmin, montarAdminAgentes, PLANTILLA_ADMIN_AGENTES } from "../plugins/vista-admin-agentes/server.ts";
+import { ACCION_ADMIN_AGENTES, contextoAdminAgentes, leerAdmin, montarAdminAgentes, PLANTILLA_ADMIN_AGENTES, politicasAdminAgentes, rutaAdminJson } from "../plugins/vista-admin-agentes/server.ts";
 import type { AdminJsonFuente, EnriquecerSesionAdmin } from "../plugins/vista-admin-agentes/schemas.ts";
 
 const PLANTILLA =
@@ -61,8 +61,8 @@ function datosDe(app: string): AdminJsonFuente {
 const SECRETO = "s".repeat(48);
 const CLAVE = "clave-segura-123";
 
-/** Monta identidad (cookie, 48 h), roles (root global + admn_main por app) y el componente. */
-async function montar() {
+/** Monta identidad (cookie, 48 h), roles (root global + admn_main por app, con la política declarativa) y el componente. */
+async function montar(o: { conPolitica?: boolean; conContexto?: boolean } = {}) {
   registry.secure(null);
   const db = sqliteDatabase();
   const auth = createServer(identityServer, {
@@ -74,6 +74,7 @@ async function montar() {
     cfg: {
       catalogo: { globales: ["root"], app: ["admn_main", "usr_cli"] },
       semilla: { globales: [{ iusuario: "root-prueba", rol: "root" }] },
+      ...(o.conPolitica === false ? {} : { politicas: politicasAdminAgentes() }),
     },
   });
   // Los verbos de los plugins de DER llegan como `any` (`Record<string, any>`): aquí se les pone su firma.
@@ -86,7 +87,12 @@ async function montar() {
     nombreDeApp: (app: string) => `App ${app}`,
     fetchTemplate: () => Promise.resolve(new Response(PLANTILLA)),
   });
-  const router = createRouter([], { basePath: "/api", plugins: [auth, roles, admin.vistas], routes: [admin.ruta] });
+  const router = createRouter([], {
+    basePath: "/api",
+    plugins: [auth, roles, admin.vistas],
+    routes: [admin.ruta],
+    ...(o.conContexto === false ? {} : { capacidades: { contexto: admin.contexto } }),
+  });
   await router.seed();
   const usuarios = auth.controllers["usuarios"];
   assert(usuarios, "identidad trae la tabla de usuarios");
@@ -197,14 +203,19 @@ Deno.test("sin fuente configurada: el EP responde 503 (con rol) y no inventa dat
   });
   const roles = createServer(rolesServer, {
     db,
-    cfg: { semilla: { globales: [{ iusuario: "root-prueba", rol: "root" }] } },
+    cfg: { semilla: { globales: [{ iusuario: "root-prueba", rol: "root" }] }, politicas: politicasAdminAgentes() },
   });
   const admin = montarAdminAgentes({
     db,
     enriquecer: (s: SessionInfo): SessionInfo | Promise<SessionInfo> => roles["conRoles"](s),
     fuente: null,
   });
-  const router = createRouter([], { basePath: "/api", plugins: [auth, roles, admin.vistas], routes: [admin.ruta] });
+  const router = createRouter([], {
+    basePath: "/api",
+    plugins: [auth, roles, admin.vistas],
+    routes: [admin.ruta],
+    capacidades: { contexto: contextoAdminAgentes() },
+  });
   try {
     await router.seed();
     const l = await router.fetch(
@@ -226,5 +237,49 @@ Deno.test("sin fuente configurada: el EP responde 503 (con rol) y no inventa dat
   } finally {
     registry.secure(null);
     await db.destroy();
+  }
+});
+
+Deno.test("admin.json: seguridad DECLARATIVA (security { action }) decidida por id-roles con el ámbito de ?app=", async () => {
+  const ruta = rutaAdminJson({ enriquecer: (s: SessionInfo) => Promise.resolve(s), fuente: null });
+  assertEquals(ruta.security, { action: ACCION_ADMIN_AGENTES });
+  assertEquals(politicasAdminAgentes(), { [ACCION_ADMIN_AGENTES]: { globales: ["root"], app: ["admn_main"] } });
+  const { pedir, login, cerrar } = await montar();
+  try {
+    const { token } = await login("ana");
+    const auth = { authorization: `Bearer ${token}` };
+    const otra = await pedir("/api/admin.json?app=otra", { headers: auth });
+    assertEquals(otra.status, 403, "admn_main de crm no entra en otra app");
+    await otra.body?.cancel();
+  } finally {
+    await cerrar();
+  }
+});
+
+Deno.test("admin.json: sin la política en id-roles responde 500 (cerrado por defecto, nunca abierto)", async () => {
+  const { pedir, login, cerrar } = await montar({ conPolitica: false });
+  try {
+    const { token } = await login("nadie");
+    const r = await pedir("/api/admin.json?app=crm", { headers: { authorization: `Bearer ${token}` } });
+    assertEquals(r.status, 500);
+    assertStringIncludes(await r.text(), ACCION_ADMIN_AGENTES);
+  } finally {
+    await cerrar();
+  }
+});
+
+Deno.test("admin.json: sin la capacidad contexto no hay app de ámbito: sólo root entra", async () => {
+  const { pedir, login, cerrar } = await montar({ conContexto: false });
+  try {
+    const ana = await login("ana");
+    const r1 = await pedir("/api/admin.json?app=crm", { headers: { authorization: `Bearer ${ana.token}` } });
+    assertEquals(r1.status, 403);
+    await r1.body?.cancel();
+    const root = await login("root-prueba");
+    const r2 = await pedir("/api/admin.json?app=crm", { headers: { authorization: `Bearer ${root.token}` } });
+    assertEquals(r2.status, 200);
+    await r2.body?.cancel();
+  } finally {
+    await cerrar();
   }
 });

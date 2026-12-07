@@ -7,7 +7,8 @@
  * (las vistas ISWC no son un paquete Deno) y una prueba lo compara con la plantilla.
  */
 import { z } from "zod";
-import type { SessionInfo } from "@Jeff-Aporta/DER/src/00-common/schemas.ts";
+import type { ProveedorContexto, SessionInfo } from "@Jeff-Aporta/DER/src/00-common/schemas.ts";
+import type { RequisitoRoles } from "@Jeff-Aporta/DER/src/03-plugins/02-identidad/id-roles/schemas.ts";
 import type { Database } from "@Jeff-Aporta/DER/src/02-controllers/server/database.ts";
 import type { ExtraRoute, ServerPlugin } from "@Jeff-Aporta/DER/src/02-controllers/server/schemas.ts";
 
@@ -145,7 +146,7 @@ export type AdminAgentesOpciones = AdminAgentesConfig & {
 export type MontarAdminAgentesOpciones = AdminAgentesOpciones & { db: Database };
 
 /** Lo que devuelve `montarAdminAgentes`: el plugin de vistas (con la vista registrada) y la ruta del EP de datos. */
-export type MontarAdminAgentes = { vistas: ServerPlugin; ruta: ExtraRoute };
+export type MontarAdminAgentes = { vistas: ServerPlugin; ruta: ExtraRoute; politicas: Record<string, RequisitoRoles>; contexto: ProveedorContexto };
 
 /** Resultado de leer la fuente: o los datos de la app, o el motivo (status HTTP) por el que no hay. */
 export type LecturaAdmin = { ok: true; datos: AdminJson } | { ok: false; status: 502 | 503; error: string };
