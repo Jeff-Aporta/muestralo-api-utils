@@ -8,6 +8,7 @@
  */
 import { assert, assertEquals, assertRejects } from "@std/assert";
 import { sqliteDatabase } from "@Jeff-Aporta/DER/src/02-controllers/server/sqlite.ts";
+import { ZClienteInput } from "../plugins/clientes/schemas.ts";
 import { crearClientes } from "../plugins/clientes/server.ts";
 
 /** Un teléfono de ejemplo (no real). */
@@ -57,8 +58,8 @@ Deno.test("plugin clientes: los contextos se anotan por cliente y salen en su fi
 Deno.test("plugin clientes: lo que no valida no se guarda", async () => {
   const { db, clientes } = await montar();
   await assertRejects(() => clientes.registrar({ iapp: "", nombre: "X" }));
-  await assertRejects(() =>
-    clientes.registrar({ iapp: "t", nombre: "X", contacto: { canal: "paloma" as never, valor: "1" } })
-  );
+  await assertRejects(() => clientes.registrar({ iapp: "t", nombre: "X", contacto: { canal: "wpp", valor: "" } }));
+  const canalInvalido = { iapp: "t", nombre: "X", contacto: { canal: "paloma", valor: "1" } };
+  assert(!ZClienteInput.safeParse(canalInvalido).success, "un canal que no existe no valida");
   await db.destroy();
 });

@@ -24,8 +24,18 @@
  * ```
  */
 import { listar, pk, security, unique } from "@Jeff-Aporta/DER/src/00-common/banderas.ts";
-import type { ClientPlugin, PluginDef } from "@Jeff-Aporta/DER/src/00-common/schemas.ts";
-import { ESTADOS_WA, type WaConversacion, type WaNumero, type WaNumeroInput, type WaTurno, ZWaNumero } from "./schemas.ts";
+import type { ClientPlugin } from "@Jeff-Aporta/DER/src/00-common/schemas.ts";
+import type { PluginJson } from "../schemas.ts";
+import {
+  ESTADOS_WA,
+  type QueryConversaciones,
+  type QueryHistorial,
+  type WaConversacion,
+  type WaNumero,
+  type WaNumeroInput,
+  type WaTurno,
+  ZWaNumero,
+} from "./schemas.ts";
 
 export * from "./schemas.ts";
 
@@ -33,7 +43,7 @@ export * from "./schemas.ts";
 const base = { exposed: false, administrable: false, security } as const;
 
 /** El JSON de WhatsApp del bot: apps, números, contactos, conversaciones, mensajes y eventos, y sus rutas. */
-export const whatsappPlugin: PluginDef = {
+export const whatsappPlugin: PluginJson = {
   name: "whatsapp",
   entities: {
     apps: {
@@ -161,7 +171,7 @@ export const whatsappPlugin: PluginDef = {
       returns: "json",
       ops: {
         /** `GET whatsapp/conversaciones?iphone=&limite=`: las últimas conversaciones (de un número o de todos). */
-        conversaciones(this: ClientPlugin, query: { iphone?: string; limite?: number } = {}): Promise<WaConversacion[]> {
+        conversaciones(this: ClientPlugin, query: QueryConversaciones = {}): Promise<WaConversacion[]> {
           return this.call<WaConversacion[]>("conversaciones", query);
         },
       },
@@ -173,7 +183,7 @@ export const whatsappPlugin: PluginDef = {
       returns: "json",
       ops: {
         /** `GET whatsapp/historial?iconversacion=&max=`: los turnos de una conversación en orden cronológico. */
-        historial(this: ClientPlugin, query: { iconversacion: string; max?: number }): Promise<WaTurno[]> {
+        historial(this: ClientPlugin, query: QueryHistorial): Promise<WaTurno[]> {
           return this.call<WaTurno[]>("historial", query);
         },
       },
@@ -192,4 +202,4 @@ export const whatsappPlugin: PluginDef = {
       },
     },
   },
-} as PluginDef;
+};

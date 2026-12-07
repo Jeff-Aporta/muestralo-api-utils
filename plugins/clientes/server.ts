@@ -15,6 +15,7 @@
  * ```
  */
 import { Obj, ValidationError } from "@Jeff-Aporta/DER/src/00-common/base.ts";
+import type { QuerySpec } from "@Jeff-Aporta/DER/src/00-common/schemas.ts";
 import { createServer } from "@Jeff-Aporta/DER/src/02-controllers/server/plugin.ts";
 import type {
   ExtraRouteInput,
@@ -22,7 +23,8 @@ import type {
   ServerPluginDef,
   ServerPluginRuntime,
 } from "@Jeff-Aporta/DER/src/02-controllers/server/schemas.ts";
-import { ahora, ctrl, fila, guardar, idNuevo, porPk, validado } from "@Jeff-Aporta/DER/src/03-plugins/common/tablas.ts";
+import { ahora, idNuevo, validado } from "@Jeff-Aporta/DER/src/03-plugins/common/tablas.ts";
+import { filaPorPk, filasDe, guardarFila } from "../tablas.ts";
 import { clientesPlugin } from "./index.ts";
 import {
   type CanalCliente,
@@ -33,7 +35,11 @@ import {
   type ContextoInput,
   type FichaCliente,
   type VerbosClientes,
+  ZCanalCliente,
+  ZClienteFila,
   ZClienteInput,
+  ZContactoClienteFila,
+  ZContextoClienteFila,
   ZContextoInput,
 } from "./schemas.ts";
 
@@ -46,11 +52,10 @@ async function porContacto(
   canal: CanalCliente,
   valor: string,
 ): Promise<Cliente | null> {
-  const contactos = (await ctrl(plugin, "contactos").query({ where: { canal, valor }, pageSize: 50 } as never)).map(
-    fila,
-  ) as ContactoCliente[];
+  const consulta: QuerySpec<ContactoCliente> = { where: { canal, valor }, pageSize: 50 };
+  const contactos = await filasDe(plugin, "contactos", consulta, ZContactoClienteFila);
   for (const c of contactos) {
-    const cliente = await porPk<Cliente>(plugin, "clientes", { icliente: c.icliente });
+    const cliente = await filaPorPk(plugin, "clientes", { icliente: c.icliente }, ZClienteFila);
     if (cliente && cliente.iapp === iapp) return cliente;
   }
   return null;
@@ -58,7 +63,7 @@ async function porContacto(
 
 /** Alta (o actualización por contacto) de un cliente. */
 async function registrar(plugin: ServerPlugin, input: ClienteInput): Promise<Cliente> {
-  const d = validado<ClienteInput>(ZClienteInput, input);
+  const d = validado(ZClienteInput, input);
   const previo = d.contacto ? await porContacto(plugin, d.iapp, d.contacto.canal, d.contacto.valor) : null;
   const icliente = previo?.icliente ?? idNuevo();
   const datos: Record<string, unknown> = {
@@ -68,49 +73,59 @@ async function registrar(plugin: ServerPlugin, input: ClienteInput): Promise<Cli
     fhult: ahora(),
     bactivo: previo?.bactivo ?? true,
   };
-  for (const k of ["tdocumento", "documento", "jperfil", "jmapa"] as const) if (d[k] !== undefined) datos[k] = d[k];
-  const cliente = await guardar<Cliente>(plugin, "clientes", { icliente }, datos);
+  if (d.tdocumento !== undefined) datos["tdocumento"] = d.tdocumento;
+  if (d.documento !== undefined) datos["documento"] = d.documento;
+  if (d.jperfil !== undefined) datos["jperfil"] = d.jperfil;
+  if (d.jmapa !== undefined) datos["jmapa"] = d.jmapa;
+  const cliente = await guardarFila(plugin, "clientes", { icliente }, datos, ZClienteFila);
   if (d.contacto && !previo) {
-    await guardar<ContactoCliente>(plugin, "contactos", { icontacto: idNuevo() }, {
+    await guardarFila(plugin, "contactos", { icontacto: idNuevo() }, {
       icliente,
       canal: d.contacto.canal,
       valor: d.contacto.valor,
       bprincipal: true,
       bverificado: false,
       fhcre: ahora(),
-    });
+    }, ZContactoClienteFila);
   }
   return cliente;
 }
 
 /** El cliente con sus contactos y contextos. */
 async function ficha(plugin: ServerPlugin, icliente: string): Promise<FichaCliente | null> {
-  const cliente = await porPk<Cliente>(plugin, "clientes", { icliente });
+  const cliente = await filaPorPk(plugin, "clientes", { icliente }, ZClienteFila);
   if (!cliente) return null;
-  const contactos = (await ctrl(plugin, "contactos").query({ where: { icliente }, pageSize: 200 } as never)).map(
-    fila,
-  ) as ContactoCliente[];
-  const contextos =
-    (await ctrl(plugin, "contextos").query({ where: { icliente }, orderBy: ["-fhcre"], pageSize: 200 } as never)).map(
-      fila,
-    ) as ContextoCliente[];
+  const consultaContactos: QuerySpec<ContactoCliente> = { where: { icliente }, pageSize: 200 };
+  const contactos = await filasDe(plugin, "contactos", consultaContactos, ZContactoClienteFila);
+  const consultaContextos: QuerySpec<ContextoCliente> = { where: { icliente }, orderBy: ["-fhcre"], pageSize: 200 };
+  const contextos = await filasDe(plugin, "contextos", consultaContextos, ZContextoClienteFila);
   return { cliente, contactos, contextos };
 }
 
 /** Anota un contexto (resumen, embedding, mapa o nota) de un cliente que existe. */
 async function anotarContexto(plugin: ServerPlugin, input: ContextoInput): Promise<ContextoCliente> {
-  const d = validado<ContextoInput>(ZContextoInput, input);
-  if (!(await porPk<Cliente>(plugin, "clientes", { icliente: d.icliente }))) {
+  const d = validado(ZContextoInput, input);
+  if (!(await filaPorPk(plugin, "clientes", { icliente: d.icliente }, ZClienteFila))) {
     throw new ValidationError(`El cliente "${d.icliente}" no existe`);
   }
-  return await guardar<ContextoCliente>(plugin, "contextos", { icontexto: idNuevo() }, {
+  return guardarFila(plugin, "contextos", { icontexto: idNuevo() }, {
     icliente: d.icliente,
     tipo: d.tipo,
     texto: d.texto ?? null,
     jdatos: d.jdatos ?? null,
     modelo: d.modelo ?? null,
     fhcre: ahora(),
-  });
+  }, ZContextoClienteFila);
+}
+
+/** Los verbos del plugin, atados a un plugin armado (lo que `setup` y `crearClientes` le cuelgan). */
+function verbosDe(plugin: ServerPlugin): VerbosClientes {
+  return {
+    registrar: (input) => registrar(plugin, input),
+    porContacto: (iapp, canal, valor) => porContacto(plugin, iapp, canal, valor),
+    ficha: (icliente) => ficha(plugin, icliente),
+    anotarContexto: (input) => anotarContexto(plugin, input),
+  };
 }
 
 /** JSON del server de clientes: `clientesPlugin` + handlers + verbos de servidor + seed. */
@@ -121,36 +136,30 @@ export const clientesServer: ServerPluginDef = Obj.insert(clientesPlugin, {
   },
   irregularPaths: {
     porContacto: {
-      async handler(this: ServerPlugin, i: ExtraRouteInput): Promise<Cliente | null> {
+      handler(this: ServerPlugin, i: ExtraRouteInput): Promise<Cliente | null> {
         const iapp = i.query.get("iapp");
         const canal = i.query.get("canal");
         const valor = i.query.get("valor");
         if (!iapp || !canal || !valor) throw new ValidationError("Faltan `iapp`, `canal` o `valor`");
-        return await porContacto(this, iapp, canal as CanalCliente, valor);
+        return porContacto(this, iapp, validado(ZCanalCliente, canal), valor);
       },
     },
     ficha: {
-      async handler(this: ServerPlugin, i: ExtraRouteInput): Promise<FichaCliente | null> {
+      handler(this: ServerPlugin, i: ExtraRouteInput): Promise<FichaCliente | null> {
         const icliente = i.query.get("icliente");
         if (!icliente) throw new ValidationError("Falta `icliente`");
-        return await ficha(this, icliente);
+        return ficha(this, icliente);
       },
     },
     registrar: {
-      async handler(this: ServerPlugin, i: ExtraRouteInput): Promise<Cliente> {
-        return await registrar(this, i.body as ClienteInput);
+      handler(this: ServerPlugin, i: ExtraRouteInput): Promise<Cliente> {
+        return registrar(this, validado(ZClienteInput, i.body));
       },
     },
   },
   /** En el server, los verbos son métodos directos (sin HTTP). */
   setup(this: ServerPlugin) {
-    const v: VerbosClientes = {
-      registrar: (input) => registrar(this, input),
-      porContacto: (iapp, canal, valor) => porContacto(this, iapp, canal, valor),
-      ficha: (icliente) => ficha(this, icliente),
-      anotarContexto: (input) => anotarContexto(this, input),
-    };
-    Object.assign(this, v);
+    Object.assign(this, verbosDe(this));
   },
   /** Crea sus tablas (y les suma columnas nuevas) en cualquier motor. */
   async seed(this: ServerPlugin) {
@@ -159,9 +168,10 @@ export const clientesServer: ServerPluginDef = Obj.insert(clientesPlugin, {
       await c.syncSchema({ keepExtra: true });
     }
   },
-}) as ServerPluginDef;
+});
 
 /** `createServer(clientesServer, runtime)` con los verbos tipados. */
 export function crearClientes(runtime: ServerPluginRuntime): ServerPlugin & VerbosClientes {
-  return createServer(clientesServer, runtime) as ServerPlugin & VerbosClientes;
+  const plugin = createServer(clientesServer, runtime);
+  return Object.assign(plugin, verbosDe(plugin));
 }

@@ -22,12 +22,13 @@ aliases: [README, readme]
 
 ## Cómo se declara
 
-1. **`index.ts`**: la definición del plugin (`PluginDef` de DER): las entidades con sus columnas y sus tipos, y las
-   rutas que expone. Nada de lógica: es la **forma**.
+1. **`index.ts`**: la definición del plugin (el `PluginJson` de [`schemas.ts`](schemas.ts), que encaja en el `PluginDef`
+   de DER): las entidades con sus columnas y sus tipos, y las rutas que expone. Nada de lógica: es la **forma**.
 2. **`schemas.ts`**: los **tipos** y los **esquemas** (Zod) del plugin. Sin lógica: es la **forma** de lo que entra y
-   sale.
-3. **`server.ts`**: el **lado servidor**: los verbos, sobre los controllers de DER (`src/03-plugins/common/tablas.ts`
-   de DER). Aquí sí hay lógica, y solo del plugin.
+   sale. Los tipos se **derivan** de los Zod (`z.infer<typeof Z…>`); la lógica solo los importa (`import type`).
+3. **`server.ts`**: el **lado servidor**: los verbos, sobre los controllers de DER. Las filas se leen y se escriben
+   con [`tablas.ts`](tablas.ts) (`filaPorPk`, `filasDe`, `guardarFila`): **siempre validadas con Zod**, nunca
+   casteadas. Aquí sí hay lógica, y solo del plugin.
 4. **`README.md`**: qué garantiza y cómo se monta (el **qué**, no el **cómo**).
 
 ## Los plugins que hay

@@ -18,13 +18,15 @@
  * ```
  */
 import { listar, pk, security } from "@Jeff-Aporta/DER/src/00-common/banderas.ts";
-import type { ClientPlugin, PluginDef } from "@Jeff-Aporta/DER/src/00-common/schemas.ts";
+import type { ClientPlugin } from "@Jeff-Aporta/DER/src/00-common/schemas.ts";
+import type { PluginJson } from "../schemas.ts";
 import {
-  type CanalCliente,
   CANALES_CLIENTE,
   type Cliente,
   type ClienteInput,
   type FichaCliente,
+  type QueryFicha,
+  type QueryPorContacto,
   TIPOS_CONTEXTO,
   ZClienteInput,
 } from "./schemas.ts";
@@ -35,7 +37,7 @@ export * from "./schemas.ts";
 const base = { exposed: false, administrable: false, security } as const;
 
 /** El JSON de clientes: clientes, contactos y contextos, y sus rutas. */
-export const clientesPlugin: PluginDef = {
+export const clientesPlugin: PluginJson = {
   name: "clientes",
   entities: {
     clientes: {
@@ -104,10 +106,7 @@ export const clientesPlugin: PluginDef = {
       returns: "json",
       ops: {
         /** `GET clientes/por-contacto?iapp=&canal=&valor=`: el cliente de esa app que tiene ese contacto (o `null`). */
-        porContacto(
-          this: ClientPlugin,
-          query: { iapp: string; canal: CanalCliente; valor: string },
-        ): Promise<Cliente | null> {
+        porContacto(this: ClientPlugin, query: QueryPorContacto): Promise<Cliente | null> {
           return this.call<Cliente | null>("porContacto", query);
         },
       },
@@ -119,7 +118,7 @@ export const clientesPlugin: PluginDef = {
       returns: "json",
       ops: {
         /** `GET clientes/ficha?icliente=`: el cliente con sus contactos y sus contextos (o `null`). */
-        ficha(this: ClientPlugin, query: { icliente: string }): Promise<FichaCliente | null> {
+        ficha(this: ClientPlugin, query: QueryFicha): Promise<FichaCliente | null> {
           return this.call<FichaCliente | null>("ficha", query);
         },
       },
@@ -138,4 +137,4 @@ export const clientesPlugin: PluginDef = {
       },
     },
   },
-} as PluginDef;
+};

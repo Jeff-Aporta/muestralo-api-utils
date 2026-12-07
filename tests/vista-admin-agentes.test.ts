@@ -14,7 +14,7 @@ import { identityServer } from "@Jeff-Aporta/DER/src/03-plugins/02-identidad/id-
 import { rolesServer } from "@Jeff-Aporta/DER/src/03-plugins/02-identidad/id-roles/server.ts";
 import type { SessionInfo } from "@Jeff-Aporta/DER/src/00-common/schemas.ts";
 import { leerAdmin, montarAdminAgentes, PLANTILLA_ADMIN_AGENTES } from "../plugins/vista-admin-agentes/server.ts";
-import type { AdminJsonFuente } from "../plugins/vista-admin-agentes/schemas.ts";
+import type { AdminJsonFuente, EnriquecerSesionAdmin } from "../plugins/vista-admin-agentes/schemas.ts";
 
 const PLANTILLA =
   `<!DOCTYPE html><title>{{titulo}}</title><main data-app="{{app_id}}" data-api="{{api_base}}">{{app_nombre}}</main>`;
@@ -76,9 +76,12 @@ async function montar() {
       semilla: { globales: [{ iusuario: "root-prueba", rol: "root" }] },
     },
   });
+  // Los verbos de los plugins de DER llegan como `any` (`Record<string, any>`): aquí se les pone su firma.
+  const conRoles: EnriquecerSesionAdmin = (s: SessionInfo) => roles["conRoles"](s);
+  const asignarEnApp: (iusuario: string, iapp: string, rol: string) => Promise<unknown> = roles["asignarEnApp"];
   const admin = montarAdminAgentes({
     db,
-    enriquecer: (s: SessionInfo) => roles["conRoles"](s),
+    enriquecer: conRoles,
     fuente: (app: string) => Promise.resolve(app === "rara" ? datosDe("otra") : datosDe(app)),
     nombreDeApp: (app: string) => `App ${app}`,
     fetchTemplate: () => Promise.resolve(new Response(PLANTILLA)),
@@ -88,8 +91,8 @@ async function montar() {
   const usuarios = auth.controllers["usuarios"];
   assert(usuarios, "identidad trae la tabla de usuarios");
   for (const u of ["ana", "beto", "nadie"]) await usuarios.post({ iusuario: u, nombre: u, password: CLAVE });
-  await roles["asignarEnApp"]("ana", "crm", "admn_main");
-  await roles["asignarEnApp"]("beto", "otra", "admn_main");
+  await asignarEnApp("ana", "crm", "admn_main");
+  await asignarEnApp("beto", "otra", "admn_main");
   const pedir = (ruta: string, init: RequestInit = {}): Promise<Response> =>
     router.fetch(new Request(`http://x${ruta}`, init));
   const login = async (usuario: string): Promise<{ token: string; cookie: string }> => {
@@ -122,7 +125,7 @@ Deno.test("vista admin-agentes: 401 / 403 / 200 según rol global o rol en la ap
     assertEquals(sinEp.status, 401);
     await sinEp.body?.cancel();
 
-    const casos: Array<[string, number]> = [["root-prueba", 200], ["ana", 200], ["beto", 403], ["nadie", 403]];
+    const casos = [["root-prueba", 200], ["ana", 200], ["beto", 403], ["nadie", 403]] as const;
     for (const [usuario, esperado] of casos) {
       const { token } = await login(usuario);
       const auth = { authorization: `Bearer ${token}` };
@@ -196,7 +199,11 @@ Deno.test("sin fuente configurada: el EP responde 503 (con rol) y no inventa dat
     db,
     cfg: { semilla: { globales: [{ iusuario: "root-prueba", rol: "root" }] } },
   });
-  const admin = montarAdminAgentes({ db, enriquecer: (s: SessionInfo) => roles["conRoles"](s), fuente: null });
+  const admin = montarAdminAgentes({
+    db,
+    enriquecer: (s: SessionInfo): SessionInfo | Promise<SessionInfo> => roles["conRoles"](s),
+    fuente: null,
+  });
   const router = createRouter([], { basePath: "/api", plugins: [auth, roles, admin.vistas], routes: [admin.ruta] });
   try {
     await router.seed();

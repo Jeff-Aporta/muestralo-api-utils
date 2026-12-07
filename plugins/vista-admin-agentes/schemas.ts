@@ -8,6 +8,8 @@
  */
 import { z } from "zod";
 import type { SessionInfo } from "@Jeff-Aporta/DER/src/00-common/schemas.ts";
+import type { Database } from "@Jeff-Aporta/DER/src/02-controllers/server/database.ts";
+import type { ExtraRoute, ServerPlugin } from "@Jeff-Aporta/DER/src/02-controllers/server/schemas.ts";
 
 /** Un elemento del chat del administrador (48 h). */
 export const ZAdminItem = z.object({
@@ -96,10 +98,14 @@ export type VarsAdminAgentes = z.infer<typeof ZVarsAdminAgentes>;
 export type FuenteAdminAgentes = (app: string) => Promise<unknown>;
 /** El `fetch` inyectable de la fuente HTTP. */
 export type FetchFuente = (url: string, init?: RequestInit) => Promise<Response>;
+/** El `fetch` inyectable con el que se descarga la plantilla. */
+export type FetchPlantilla = (url: string) => Promise<Response>;
 /** Enriquece la sesión con sus roles (el `conRoles` del plugin `id-roles`). */
 export type EnriquecerSesionAdmin = (sesion: SessionInfo) => SessionInfo | Promise<SessionInfo>;
 /** El nombre visible de una app a partir de su id. */
 export type NombreDeApp = (app: string) => string;
+/** Las opciones de la fuente HTTP: su `token` (si lo pide) y su `fetch` (inyectable). */
+export type OpcionesFuenteHttp = { token?: string | undefined; fetch?: FetchFuente | undefined };
 
 /** La plantilla fijada por SHA (CDN). */
 export const ZTemplateAdminAgentes = z.strictObject({
@@ -132,8 +138,14 @@ export type AdminAgentesOpciones = AdminAgentesConfig & {
   fuente: FuenteAdminAgentes | null;
   enriquecer: EnriquecerSesionAdmin;
   nombreDeApp?: NombreDeApp | undefined;
-  fetchTemplate?: ((url: string) => Promise<Response>) | undefined;
+  fetchTemplate?: FetchPlantilla | undefined;
 };
+
+/** Lo que se le pasa a `montarAdminAgentes`: las opciones y la base donde vive la sesión. */
+export type MontarAdminAgentesOpciones = AdminAgentesOpciones & { db: Database };
+
+/** Lo que devuelve `montarAdminAgentes`: el plugin de vistas (con la vista registrada) y la ruta del EP de datos. */
+export type MontarAdminAgentes = { vistas: ServerPlugin; ruta: ExtraRoute };
 
 /** Resultado de leer la fuente: o los datos de la app, o el motivo (status HTTP) por el que no hay. */
 export type LecturaAdmin = { ok: true; datos: AdminJson } | { ok: false; status: 502 | 503; error: string };

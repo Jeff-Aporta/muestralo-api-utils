@@ -16,6 +16,7 @@ export * from "./plugins/whatsapp/index.ts";
 export { crearWhatsapp } from "./plugins/whatsapp/server.ts";
 export * from "./plugins/clientes/index.ts";
 export { clientesServer, crearClientes } from "./plugins/clientes/server.ts";
+export type { EntidadJson, PluginJson } from "./plugins/schemas.ts";
 export * from "./plugins/vista-admin-agentes/schemas.ts";
 export {
   fuenteHttp,

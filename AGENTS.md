@@ -30,20 +30,25 @@ aliases: [AGENTS, agents]
 4. **El pin va quemado**: lo que se consume es un **SHA de 40 hexadecimales** publicado, nunca una rama ni un SHA
    corto. El consumidor sube su pin en el mismo commit en que sube el suyo.
 5. **El plugin no toca la base por su cuenta**: todo pasa por los **controllers de DER**.
-6. **El gate en verde**: `deno task check`, `deno lint` y `deno task test` antes de commitear. Si una prueba se rompe
-   por un refactor, se **borra** la obsoleta y se siembran las pruebas mínimas del encargo; si el fallo es real, se
-   arregla el **código**, no la prueba. Nunca se desactiva ni se salta una prueba.
+6. **El gate en verde**: `deno task check`, `deno lint`, `deno task check:tipado` y `deno task test` antes de commitear. Si una
+   prueba se rompe por un refactor, se **borra** la obsoleta y se siembran las pruebas mínimas del encargo; si el fallo
+   es real, se arregla el **código**, no la prueba. Nunca se desactiva ni se salta una prueba.
 7. **Nada de commit con co-autores** (ni `Co-Authored-By:`). Y nada de `gh repo delete`: un repo que caduca se
    **aparta** (`zz-vacio-*`, privado).
 8. **No se borra trabajo**: lo que se descarta, se archiva y se anota.
+9. **Tipado fuerte** (estándar `TIPADO-FUERTE.md`): los tipos viven **solo** en `schemas.ts` (la lógica hace
+   `import type`); Zod + `z.infer` para todo tipo complejo; lo que sale de la base, de la red o del usuario se
+   **valida con Zod** en la frontera; nada de `any`, `as any`, `as unknown`, `as never` ni casts; nada de `return await`;
+   una sentencia por línea. Lo vigila `deno task check:tipado`.
 
 ## 3. Cómo se trabaja aquí
 
 ```bash
-deno task check     # tipos
-deno task lint      # estilo
-deno task test      # pruebas
-deno task test:all  # el gate completo
+deno task check        # tipos (strict + noUncheckedIndexedAccess)
+deno task lint         # estilo (no-explicit-any, ban-ts-comment, no-non-null-assertion)
+deno task check:tipado # el detector del estándar de tipado
+deno task test         # pruebas
+deno task test:all     # el gate completo
 ```
 
 Un plugin nuevo se añade en `plugins/<nombre>/` con sus cuatro ficheros (`index.ts`, `schemas.ts`, `server.ts`,

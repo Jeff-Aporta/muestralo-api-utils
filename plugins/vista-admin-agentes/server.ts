@@ -16,14 +16,8 @@
  * ```
  */
 import type { SessionInfo } from "@Jeff-Aporta/DER/src/00-common/schemas.ts";
-import type { Database } from "@Jeff-Aporta/DER/src/02-controllers/server/database.ts";
 import { createServer } from "@Jeff-Aporta/DER/src/02-controllers/server/plugin.ts";
-import type {
-  ExtraRoute,
-  ExtraRouteInput,
-  ServerCtx,
-  ServerPlugin,
-} from "@Jeff-Aporta/DER/src/02-controllers/server/schemas.ts";
+import type { ExtraRoute, ExtraRouteInput, ServerCtx } from "@Jeff-Aporta/DER/src/02-controllers/server/schemas.ts";
 import { politicaPorRoles } from "@Jeff-Aporta/DER/src/03-plugins/02-identidad/id-roles/roles.ts";
 import type { PoliticaRoles } from "@Jeff-Aporta/DER/src/03-plugins/02-identidad/id-roles/schemas.ts";
 import { vistasServer } from "@Jeff-Aporta/DER/src/03-plugins/01-sistema/sis-vistas/server.ts";
@@ -39,6 +33,9 @@ import {
   type FetchFuente,
   type FuenteAdminAgentes,
   type LecturaAdmin,
+  type MontarAdminAgentes,
+  type MontarAdminAgentesOpciones,
+  type OpcionesFuenteHttp,
   type TemplateAdminAgentes,
   type VarsAdminAgentes,
   ZAdminAgentesConfig,
@@ -69,7 +66,7 @@ export function politicaAdminAgentes(cfg: AdminAgentesConfig = {}): PoliticaRole
  */
 export function fuenteHttp(
   base: string,
-  o: { token?: string | undefined; fetch?: FetchFuente | undefined } = {},
+  o: OpcionesFuenteHttp = {},
 ): FuenteAdminAgentes {
   const pedir: FetchFuente = o.fetch ?? ((url: string, init?: RequestInit) => fetch(url, init));
   const raiz = base.replace(/\/+$/, "");
@@ -81,7 +78,8 @@ export function fuenteHttp(
       signal: AbortSignal.timeout(15_000),
     });
     if (!r.ok) throw new Error(`la fuente respondió ${r.status}`);
-    return r.json();
+    const crudo: unknown = await r.json();
+    return crudo;
   };
 }
 
@@ -165,8 +163,8 @@ export function vistaAdminAgentes(o: AdminAgentesOpciones): VistaDef {
  * `admin.vistas` a sus plugins y `admin.ruta` a sus rutas.
  */
 export function montarAdminAgentes(
-  o: AdminAgentesOpciones & { db: Database },
-): { vistas: ServerPlugin; ruta: ExtraRoute } {
+  o: MontarAdminAgentesOpciones,
+): MontarAdminAgentes {
   const cfg = ZAdminAgentesConfig.parse(pick(o));
   const vistas = createServer(vistasServer, {
     db: o.db,

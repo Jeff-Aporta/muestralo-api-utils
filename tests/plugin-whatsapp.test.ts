@@ -7,8 +7,10 @@
  *
  *   deno task test
  */
-import { assert, assertEquals } from "@std/assert";
+import { assert, assertEquals, assertRejects } from "@std/assert";
+import { ValidationError } from "@Jeff-Aporta/DER/src/00-common/base.ts";
 import { sqliteDatabase } from "@Jeff-Aporta/DER/src/02-controllers/server/sqlite.ts";
+import { fila } from "@Jeff-Aporta/DER/src/03-plugins/common/tablas.ts";
 import { crearWhatsapp } from "../plugins/whatsapp/server.ts";
 
 /** El número de la app de prueba (un ejemplo, no un número real). */
@@ -33,14 +35,23 @@ async function montar() {
 }
 
 /** Las filas de una entidad, como objetos planos. */
-async function filas(wa: Awaited<ReturnType<typeof montar>>["wa"], entidad: string): Promise<Record<string, unknown>[]> {
-  return (await wa.controllers[entidad]!.query({} as never)).map((p: any) => p.toJSON());
+async function filas(
+  wa: Awaited<ReturnType<typeof montar>>["wa"],
+  entidad: string,
+): Promise<Record<string, unknown>[]> {
+  const c = wa.controllers[entidad];
+  assert(c, `el plugin trae la entidad ${entidad}`);
+  return (await c.query()).map(fila);
 }
 
 Deno.test("plugin whatsapp: al sembrar quedan creadas las apps y los números que se le piden", async () => {
   const { db, wa } = await montar();
   const numeros = await wa.numeros();
-  assertEquals(numeros.map((n) => [n.iphone, n.app, n.tipo]), [[PH, "miapp", "prueba"]], "el número queda vinculado a su app");
+  assertEquals(
+    numeros.map((n) => [n.iphone, n.app, n.tipo]),
+    [[PH, "miapp", "prueba"]],
+    "el número queda vinculado a su app",
+  );
   const app = await wa.appDeNumero(PH);
   assertEquals(app?.nombre, "Mi app", "la app que atiende el número");
   assertEquals(app?.perfil, "dsh-chat-assistant", "con su perfil de bot");
@@ -89,7 +100,13 @@ Deno.test("plugin whatsapp: vencida la ventana, el siguiente entrante abre otra 
   const { db, wa } = await montar();
   const primero = await wa.registrarEntrante({ iphone: PH, waid: WAID, wamid: "wamid.3", texto: "hola" });
   const despues = new Date(Date.now() + 25 * 3600_000).toISOString();
-  const segundo = await wa.registrarEntrante({ iphone: PH, waid: WAID, wamid: "wamid.4", texto: "sigo aquí", fh: despues });
+  const segundo = await wa.registrarEntrante({
+    iphone: PH,
+    waid: WAID,
+    wamid: "wamid.4",
+    texto: "sigo aquí",
+    fh: despues,
+  });
   assert(primero.conversacion.id !== segundo.conversacion.id, "es otra conversación");
   const cerradas = await filas(wa, "conversaciones");
   assertEquals(cerradas.map((c) => c["estado"]).sort(), ["abierta", "cerrada"], "la vieja queda cerrada");
@@ -106,7 +123,11 @@ Deno.test("plugin whatsapp: el estado de Meta se guarda en español y no retroce
   assertEquals(leido?.estado, "leido", "«read» es «leido»");
   const tarde = await wa.actualizarEstado({ wamid: "wamid.SALIDA", status: "delivered" });
   assertEquals(tarde?.estado, "leido", "un «delivered» tardío no pisa el «leido»");
-  assertEquals(await wa.actualizarEstado({ wamid: "wamid.NO-NUESTRO", status: "sent" }), null, "un id que no es nuestro no se toca");
+  assertEquals(
+    await wa.actualizarEstado({ wamid: "wamid.NO-NUESTRO", status: "sent" }),
+    null,
+    "un id que no es nuestro no se toca",
+  );
   await db.destroy();
 });
 
@@ -149,11 +170,24 @@ Deno.test("plugin whatsapp: procesar el webhook guarda el evento crudo, el entra
   await db.destroy();
 });
 
+Deno.test("plugin whatsapp: un payload que no es un webhook de Meta se rechaza y no guarda nada", async () => {
+  const { db, wa } = await montar();
+  await assertRejects(() => wa.procesarWebhook({ entry: "no-es-una-lista" }), ValidationError);
+  await assertRejects(() => wa.procesarWebhook(null), ValidationError);
+  assertEquals((await filas(wa, "eventos")).length, 0, "no se guarda ningún evento");
+  assertEquals((await filas(wa, "mensajes")).length, 0, "ni ningún mensaje");
+  await db.destroy();
+});
+
 Deno.test("plugin whatsapp: el listado de una app sale con sus datos públicos (sin el contrato ni su configuración)", async () => {
   const { db, wa } = await montar();
-  const listado = (await wa.controllers["apps"]!.list()).map((p: any) => p.toJSON());
+  const apps = wa.controllers["apps"];
+  assert(apps, "el plugin trae la tabla de apps");
+  const listado = (await apps.list()).map(fila);
   assertEquals(listado.length, 1);
-  const claves = Object.keys(listado[0]!);
+  const primera = listado[0];
+  assert(primera, "el listado trae la app");
+  const claves = Object.keys(primera);
   assert(claves.includes("slug") && claves.includes("nombre"), "el listado trae los datos públicos");
   assert(!claves.includes("contrato"), "el contrato no sale en el listado");
   assert(!claves.includes("jconfig"), "la configuración de la app no sale en el listado");

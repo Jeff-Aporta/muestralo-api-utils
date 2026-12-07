@@ -63,6 +63,10 @@ Lo que se le puede pedir (los verbos de servidor; en el cliente son las rutas de
 `guardarSaliente` · `actualizarEstado` · `historial` · `ventanaAbierta` · `registrarEvento` · `procesarWebhook` ·
 `conversaciones`
 
+`procesarWebhook` **valida** el payload con el Zod del webhook de Meta (`ZMetaWebhook`): lo que no es un webhook de
+Meta se rechaza con un 400 y no se guarda nada (ni evento, ni mensaje). Lo que sí llega se guarda tal cual: el evento
+crudo, los entrantes (una sola vez por `wamid`) y los estados.
+
 ## Las rutas
 
 | Ruta | Qué hace |
