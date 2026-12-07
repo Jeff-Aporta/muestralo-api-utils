@@ -16,3 +16,12 @@ createRouter(ctrls, { basePath: "/api", plugins: [auth, roles, admin.vistas], ro
 
 Requiere identidad con sesión (Bearer o cookie `cfg.cookie`) y `id-roles` montados en el mismo router. El root inicial y
 el catálogo de roles van en la config de la app que lo monta, nunca aquí.
+
+## Seguridad declarativa de DER (d08418b / 8cd0ff1)
+
+DER main infiere `security: { action }` ⇒ `permissions` ⇒ `protected` con el plugin de permisos (RBAC por acción en el
+ámbito `iempresa` del contexto). La política de esta vista es otra: rol GLOBAL `root` O `admn_main` EN LA APP que
+llega por `?app=` (id-roles, `politicaPorRoles`). No encaja todavía en `{ action }` sin un puente de id-roles a la
+capacidad de permisos con el ámbito sacado de la query, así que la ruta `admin.json` NO declara `security` (forma
+mínima: nada que contradecir) y comprueba sesión + política dentro del handler, igual que `sis-vistas` con su
+`politica`. Cuando exista ese puente, se migra a declarativo.
