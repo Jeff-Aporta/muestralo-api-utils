@@ -57,14 +57,24 @@ Un plugin nuevo se añade en `plugins/<nombre>/` con sus cuatro ficheros (`index
 ## 4. El índice maestro (todos los `.md` de este repo)
 
 <!-- INICIO ÍNDICE GENERADO POR migrar-agents.mjs -->
+## Herramientas y scripts
+
+- [README](agents/README.md) — Carpeta de agentes del repo: aqui viven las specs, los runbooks, las skills y los scripts de los procedimientos repetibles. Hoy solo tiene este README de arranque.
+
 ## Subproyectos
 
 - [README](plugins/README.md) — El contrato de un plugin DER transversal: qué es, cómo se declara, cómo se monta y qué no puede traer.
+- [README](plugins/clientes/README.md) — Qué guarda y qué garantiza el plugin transversal de clientes: clientes, contactos y contextos por cliente.
+- [README](plugins/vista-admin-agentes/README.md) — La vista protegida del agente administrador de una app y su endpoint de datos, con politica de roles global y por app, validacion Zod y rechazo de datos de otra app.
 - [README](plugins/whatsapp/README.md) — El plugin DER que guarda lo que pasa por la Cloud API de Meta: apps, números, contactos, conversaciones, mensajes y eventos. Es transversal: lo monta cualquier API que hable con WhatsApp.
 
 ## Documentación
 
 - [README](README.md) — La casa de los plugins DER que usa más de una app y es igual en todas: el canal de WhatsApp y lo que venga. Repo público, consumible por CDN en Deno.
+
+## Excepciones
+
+- `scripts/` no se mueve: scripts/ es codigo del producto (el detector de tipado fuerte y sus schemas): lo invocan las tareas de deno.json (check:tipado) y su ruta es contrato con el gate. No son scripts de agentes.
 
 <!-- FIN ÍNDICE GENERADO POR migrar-agents.mjs -->
 
