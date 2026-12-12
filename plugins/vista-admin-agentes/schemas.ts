@@ -2,7 +2,7 @@
  * schemas.ts (vista admin-agentes) — los TIPOS y los contratos Zod del componente que monta la vista protegida del
  * agente administrador (`GET /views/admin-agentes`) y su EP de datos (`GET <basePath>/admin.json?app=<app>`).
  *
- * El contrato del JSON es el MISMO que el de `iswc-views/views/schemas.ts` (`AdminJsonSchema`), que a su vez es la
+ * El contrato del JSON es el MISMO que el de `iswc-ui-kit/views/schemas.ts` (`AdminJsonSchema`), que a su vez es la
  * forma que devuelve `adminJson()` del monitor de la cola (`dsh-agentes/herramientas/admin-panel.mjs`). Aquí se copia
  * (las vistas ISWC no son un paquete Deno) y una prueba lo compara con la plantilla.
  */
@@ -117,7 +117,7 @@ export type TemplateAdminAgentes = z.infer<typeof ZTemplateAdminAgentes>;
 
 /** Lo JSON de la configuración del componente. */
 export const ZAdminAgentesConfig = z.strictObject({
-  /** La plantilla (por defecto, la de iswc-views fijada por SHA). */
+  /** La plantilla (por defecto, la de iswc-ui-kit fijada por SHA). */
   template: ZTemplateAdminAgentes.optional(),
   /** La base de la API vista desde el navegador (por defecto `/api`). */
   apiBase: z.string().min(1).optional(),

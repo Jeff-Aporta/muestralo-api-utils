@@ -5,9 +5,9 @@
  * QUÉ GARANTIZA (lo observable):
  * - `GET /views/admin-agentes?app=<app>`: sin sesión → 401 con la página de login (o 302 a `login`); con sesión, entra
  *   el que tenga un rol GLOBAL `root` o el rol `admn_main` EN ESA APP (403 si no). Renderiza la plantilla de
- *   iswc-views (fijada por SHA) con `app_nombre`, `app_id`, `api_base` y `titulo`.
+ *   iswc-ui-kit (fijada por SHA) con `app_nombre`, `app_id`, `api_base` y `titulo`.
  * - `GET <basePath>/admin.json?app=<app>`: la MISMA política (401/403); responde el JSON de ESA app validado con Zod
- *   (contrato de `iswc-views/views/schemas.ts`) y SIN la lista de los demás administradores (`apps` se descarta).
+ *   (contrato de `iswc-ui-kit/views/schemas.ts`) y SIN la lista de los demás administradores (`apps` se descarta).
  *   Si la fuente no responde o devuelve otra forma: 502/503 con el motivo, nunca datos a medias ni de otra app.
  *
  * ```ts
@@ -48,11 +48,11 @@ import {
 
 export * from "./schemas.ts";
 
-/** La plantilla de iswc-views fijada por SHA (la vista admin-agentes). */
+/** La plantilla de iswc-ui-kit fijada por SHA (la vista admin-agentes). */
 export const PLANTILLA_ADMIN_AGENTES: TemplateAdminAgentes = {
   url:
-    "https://cdn.jsdelivr.net/gh/Jeff-Aporta/iswc-views@11582b89cd0e72a2559f03dadc015fe1fd5cb419/views/admin-agentes.template.html",
-  sha: "11582b89cd0e72a2559f03dadc015fe1fd5cb419",
+    "https://cdn.jsdelivr.net/gh/Jeff-Aporta/iswc-ui-kit@639c61b246dce13bf2d6973ce2e7b9845da13ec0/views/admin-agentes.template.html",
+  sha: "639c61b246dce13bf2d6973ce2e7b9845da13ec0",
 };
 
 /** Nombre por defecto de la vista. */
